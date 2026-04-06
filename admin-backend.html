@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>爱书才会赢 · 管理后台</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap');
+  :root{
+    --bg:#f5f7fa;--card:#fff;--primary:#4a6fa5;--primary-light:#6b8cbe;
+    --primary-wash:#eef3f9;--ink:#2c3e50;--ink-light:#5a6c7e;
+    --ink-muted:#8a9bb0;--border:#e2eaf2;--danger:#e74c3c;
+    --success:#27ae60;--shadow:0 2px 8px rgba(0,0,0,.06);
+    --r:12px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:'Noto Sans SC',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;}
+
+  /* Header */
+  .header{background:linear-gradient(135deg,var(--primary),#2c3e50);color:#fff;padding:20px;position:sticky;top:0;z-index:10;}
+  .header h1{font-size:18px;font-weight:600;letter-spacing:1px;}
+  .header p{font-size:12px;opacity:.7;margin-top:4px;}
+
+  /* Tab nav */
+  .tabs{display:flex;background:var(--card);border-bottom:1px solid var(--border);position:sticky;top:68px;z-index:9;overflow-x:auto;}
+  .tabs::-webkit-scrollbar{display:none;}
+  .tab{padding:12px 16px;font-size:13px;color:var(--ink-muted);cursor:pointer;white-space:nowrap;position:relative;font-weight:500;flex-shrink:0;transition:color .2s;}
+  .tab.active{color:var(--primary);font-weight:600;}
+  .tab.active::after{content:'';position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:24px;height:3px;border-radius:2px;background:var(--primary);}
+
+  /* Panels */
+  .panel{display:none;padding:16px;}
+  .panel.active{display:block;}
+
+  /* Add button */
+  .add-btn{display:flex;align-items:center;justify-content:center;gap:6px;background:var(--primary);color:#fff;border:none;border-radius:var(--r);padding:12px;font-size:14px;font-weight:500;cursor:pointer;width:100%;margin-bottom:16px;font-family:inherit;transition:opacity .2s;}
+  .add-btn:active{opacity:.8;}
+
+  /* Item card */
+  .item-card{background:var(--card);border-radius:var(--r);padding:14px;margin-bottom:10px;box-shadow:var(--shadow);display:flex;align-items:center;gap:12px;}
+  .item-info{flex:1;min-width:0;}
+  .item-title{font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .item-sub{font-size:12px;color:var(--ink-muted);margin-top:2px;}
+  .item-actions{display:flex;gap:8px;flex-shrink:0;}
+  .item-btn{width:32px;height:32px;border-radius:8px;border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px;transition:opacity .2s;}
+  .item-btn:active{opacity:.7;}
+  .item-btn.edit{background:var(--primary-wash);color:var(--primary);}
+  .item-btn.del{background:#fde8e8;color:var(--danger);}
+  .item-thumb{width:44px;height:60px;border-radius:4px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;color:rgba(0,0,0,.5);text-align:center;font-family:'Noto Sans SC',sans-serif;}
+
+  /* Modal */
+  .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:100;align-items:flex-end;justify-content:center;}
+  .modal-overlay.show{display:flex;}
+  .modal{background:var(--card);border-radius:20px 20px 0 0;width:100%;max-width:500px;max-height:85vh;overflow-y:auto;padding:20px;animation:slideUp .3s ease-out;}
+  @keyframes slideUp{from{transform:translateY(100%);}to{transform:translateY(0);}}
+  .modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;}
+  .modal-title{font-size:17px;font-weight:600;color:var(--ink);}
+  .modal-close{width:32px;height:32px;border-radius:50%;background:var(--bg);border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;color:var(--ink-muted);}
+
+  /* Form */
+  .form-group{margin-bottom:14px;}
+  .form-label{font-size:12px;font-weight:600;color:var(--ink-light);margin-bottom:6px;display:block;}
+  .form-input{width:100%;padding:10px 14px;border:1.5px solid var(--border);border-radius:var(--r);font-size:14px;color:var(--ink);outline:none;font-family:inherit;transition:border-color .2s;}
+  .form-input:focus{border-color:var(--primary);}
+  textarea.form-input{min-height:100px;resize:vertical;}
+  select.form-input{appearance:none;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238a9bb0' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center;}
+
+  .form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+
+  /* Image upload */
+  .upload-area{border:2px dashed var(--border);border-radius:var(--r);padding:20px;text-align:center;cursor:pointer;transition:border-color .2s;position:relative;overflow:hidden;}
+  .upload-area:active{border-color:var(--primary);}
+  .upload-area input{position:absolute;inset:0;opacity:0;cursor:pointer;}
+  .upload-icon{font-size:28px;margin-bottom:6px;}
+  .upload-text{font-size:12px;color:var(--ink-muted);}
+  .upload-preview{width:100%;max-height:150px;object-fit:cover;border-radius:8px;margin-top:8px;}
+
+  /* Submit button */
+  .submit-btn{width:100%;padding:13px;background:var(--primary);color:#fff;border:none;border-radius:var(--r);font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;margin-top:8px;transition:opacity .2s;}
+  .submit-btn:active{opacity:.8;}
+
+  /* File chips */
+  .file-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+  .file-chip{display:inline-flex;align-items:center;gap:4px;background:var(--primary-wash);color:var(--primary);padding:4px 10px;border-radius:6px;font-size:11px;}
+  .file-chip .remove{cursor:pointer;font-size:14px;margin-left:2px;}
+
+  /* Empty state */
+  .empty{text-align:center;padding:40px 20px;color:var(--ink-muted);}
+  .empty-icon{font-size:40px;margin-bottom:12px;}
+  .empty-text{font-size:14px;}
+
+  /* Stats header */
+  .stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px;}
+  .stat-card{background:var(--card);border-radius:var(--r);padding:14px;text-align:center;box-shadow:var(--shadow);}
+  .stat-num{font-size:22px;font-weight:700;color:var(--primary);}
+  .stat-label{font-size:11px;color:var(--ink-muted);margin-top:2px;}
+
+  /* Section label */
+  .section-label{font-size:12px;font-weight:600;color:var(--ink-muted);letter-spacing:1px;margin-bottom:10px;text-transform:uppercase;}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>📚 爱书才会赢 · 管理后台</h1>
+  <p>手机端内容管理系统</p>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchPanel(this,'p-overview')">概览</div>
+  <div class="tab" onclick="switchPanel(this,'p-books')">太阳图书馆</div>
+  <div class="tab" onclick="switchPanel(this,'p-columns')">灯塔专栏</div>
+  <div class="tab" onclick="switchPanel(this,'p-articles')">追光书廊</div>
+  <div class="tab" onclick="switchPanel(this,'p-novels')">星河实验室</div>
+  <div class="tab" onclick="switchPanel(this,'p-shelves')">书架管理</div>
+  <div class="tab" onclick="switchPanel(this,'p-banner')">Banner</div>
+</div>
+
+<!-- ===== OVERVIEW ===== -->
+<div class="panel active" id="p-overview">
+  <div class="stats-row">
+    <div class="stat-card"><div class="stat-num">12</div><div class="stat-label">推荐图书</div></div>
+    <div class="stat-card"><div class="stat-num">4</div><div class="stat-label">专栏</div></div>
+    <div class="stat-card"><div class="stat-num">8</div><div class="stat-label">文章</div></div>
+  </div>
+  <div class="stats-row">
+    <div class="stat-card"><div class="stat-num">2</div><div class="stat-label">原创小说</div></div>
+    <div class="stat-card"><div class="stat-num">53</div><div class="stat-label">书架藏书</div></div>
+    <div class="stat-card"><div class="stat-num">3</div><div class="stat-label">Banner</div></div>
+  </div>
+
+  <div class="section-label" style="margin-top:16px;">快捷操作</div>
+  <div style="display:flex;flex-direction:column;gap:8px;">
+    <button class="add-btn" onclick="switchPanel(document.querySelectorAll('.tab')[1],'p-books');openModal('book')">➕ 添加推荐图书</button>
+    <button class="add-btn" style="background:#c4956a;" onclick="switchPanel(document.querySelectorAll('.tab')[3],'p-articles');openModal('article')">📝 发布新文章</button>
+    <button class="add-btn" style="background:#5a9e8f;" onclick="switchPanel(document.querySelectorAll('.tab')[5],'p-shelves');openModal('shelf-book')">📚 书架添加书籍</button>
+  </div>
+</div>
+
+<!-- ===== BOOKS (太阳图书馆) ===== -->
+<div class="panel" id="p-books">
+  <button class="add-btn" onclick="openModal('book')">➕ 添加推荐图书</button>
+  <div id="books-list">
+    <div class="item-card">
+      <div class="item-thumb" style="background:linear-gradient(160deg,#e8d5c4,#d4b896);">额尔古纳河右岸</div>
+      <div class="item-info"><div class="item-title">额尔古纳河右岸</div><div class="item-sub">迟子建 · 绝版书架 · 3份导读</div></div>
+      <div class="item-actions"><button class="item-btn edit" onclick="openModal('book')">✏️</button><button class="item-btn del">🗑️</button></div>
+    </div>
+    <div class="item-card">
+      <div class="item-thumb" style="background:linear-gradient(160deg,#c5d8ed,#a8c4e0);">夜晚的潜水艇</div>
+      <div class="item-info"><div class="item-title">夜晚的潜水艇</div><div class="item-sub">陈春成 · 新书书架 · 1份导读</div></div>
+      <div class="item-actions"><button class="item-btn edit">✏️</button><button class="item-btn del">🗑️</button></div>
+    </div>
+    <div class="item-card">
+      <div class="item-thumb" style="background:linear-gradient(160deg,#c5ddd5,#a8ccbe);">人间失格</div>
+      <div class="item-info"><div class="item-title">人间失格</div><div class="item-sub">太宰治 · 外文书架 · 2份导读</div></div>
+      <div class="item-actions"><button class="item-btn edit">✏️</button><button class="item-btn del">🗑️</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== COLUMNS (灯塔专栏) ===== -->
+<div class="panel" id="p-columns">
+  <button class="add-btn" onclick="openModal('column')">➕ 新建专栏</button>
+  <div class="item-card">
+    <div class="item-thumb" style="background:linear-gradient(135deg,#4a6fa5,#2c3e50);color:#fff;font-size:18px;">🐵</div>
+    <div class="item-info"><div class="item-title">悟空日记</div><div class="item-sub">连载中 · 30回 · 2.4k阅读</div></div>
+    <div class="item-actions"><button class="item-btn edit" onclick="openModal('column-chapter')">＋回</button><button class="item-btn edit">✏️</button></div>
+  </div>
+  <div class="item-card">
+    <div class="item-thumb" style="background:linear-gradient(135deg,#c4583a,#8b3a2a);color:#fff;font-size:18px;">🏮</div>
+    <div class="item-info"><div class="item-title">外地人在泉州</div><div class="item-sub">连载中 · 6篇 · 3.8k阅读</div></div>
+    <div class="item-actions"><button class="item-btn edit">＋篇</button><button class="item-btn edit">✏️</button></div>
+  </div>
+  <div class="item-card">
+    <div class="item-thumb" style="background:linear-gradient(135deg,#c4956a,#a07850);color:#fff;font-size:18px;">✉️</div>
+    <div class="item-info"><div class="item-title">时空信箱</div><div class="item-sub">连载中 · 7篇 · 1.8k阅读</div></div>
+    <div class="item-actions"><button class="item-btn edit">＋篇</button><button class="item-btn edit">✏️</button></div>
+  </div>
+  <div class="item-card">
+    <div class="item-thumb" style="background:linear-gradient(135deg,#6b5b3a,#4a4030);color:#fff;font-size:18px;">⚔️</div>
+    <div class="item-info"><div class="item-title">水浒传</div><div class="item-sub">筹备中</div></div>
+    <div class="item-actions"><button class="item-btn edit">✏️</button></div>
+  </div>
+</div>
+
+<!-- ===== ARTICLES (追光书廊) ===== -->
+<div class="panel" id="p-articles">
+  <button class="add-btn" onclick="openModal('article')">📝 发布新文章</button>
+  <div class="item-card">
+    <div class="item-thumb" style="background:linear-gradient(135deg,#dbe8f4,#c5d8ed);font-size:18px;">📖</div>
+    <div class="item-info"><div class="item-title">如何读一本难以读完的书</div><div class="item-sub">太阳 · 阅读方法 · 04.03</div></div>
+    <div class="item-actions"><button class="item-btn edit">✏️</button><button class="item-btn del">🗑️</button></div>
+  </div>
+  <div class="item-card">
+    <div class="item-thumb" style="background:linear-gradient(135deg,#f0e8d8,#e0d4c0);font-size:18px;">🌸</div>
+    <div class="item-info"><div class="item-title">带孩子读《小王子》的正确方式</div><div class="item-sub">林小暖（推广人）· 04.01</div></div>
+    <div class="item-actions"><button class="item-btn edit">✏️</button><button class="item-btn del">🗑️</button></div>
+  </div>
+  <div class="item-card">
+    <div class="item-thumb" style="background:linear-gradient(135deg,#d4e5d9,#b5d0c2);font-size:18px;">🌊</div>
+    <div class="item-info"><div class="item-title">村上春树不适合在晴天读</div><div class="item-sub">太阳 · 随笔 · 03.15</div></div>
+    <div class="item-actions"><button class="item-btn edit">✏️</button><button class="item-btn del">🗑️</button></div>
+  </div>
+</div>
+
+<!-- ===== NOVELS (星河实验室) ===== -->
+<div class="panel" id="p-novels">
+  <button class="add-btn" onclick="openModal('novel')">🚀 添加原创小说</button>
+  <div class="item-card">
+    <div class="item-thumb" style="background:linear-gradient(135deg,#2c3e60,#1a1a3e);color:#fff;font-size:18px;">🛸</div>
+    <div class="item-info"><div class="item-title">她在泉州等了八百年</div><div class="item-sub">科幻 · 连载中 · 2章</div></div>
+    <div class="item-actions"><button class="item-btn edit">＋章</button><button class="item-btn edit">✏️</button></div>
+  </div>
+  <div class="item-card">
+    <div class="item-thumb" style="background:linear-gradient(135deg,#5a4a3a,#3a2a1a);color:#fff;font-size:18px;">🌺</div>
+    <div class="item-info"><div class="item-title">花厝村</div><div class="item-sub">魔幻现实 · 筹备中</div></div>
+    <div class="item-actions"><button class="item-btn edit">✏️</button></div>
+  </div>
+</div>
+
+<!-- ===== SHELVES ===== -->
+<div class="panel" id="p-shelves">
+  <button class="add-btn" onclick="openModal('shelf-book')">📚 书架添加书籍</button>
+  <div class="section-label">绝版书架 · 12本</div>
+  <div class="item-card"><div class="item-thumb" style="background:linear-gradient(160deg,#e8d5c4,#d4b896);">废都</div><div class="item-info"><div class="item-title">废都</div><div class="item-sub">贾平凹</div></div><div class="item-actions"><button class="item-btn del">🗑️</button></div></div>
+  <div class="item-card"><div class="item-thumb" style="background:linear-gradient(160deg,#d9cfc4,#c4b6a4);">棋王</div><div class="item-info"><div class="item-title">棋王</div><div class="item-sub">阿城</div></div><div class="item-actions"><button class="item-btn del">🗑️</button></div></div>
+
+  <div class="section-label" style="margin-top:16px;">繁中书架 · 18本</div>
+  <div class="item-card"><div class="item-thumb" style="background:linear-gradient(160deg,#e8d0c0,#d4b8a4);">天橋上的魔術師</div><div class="item-info"><div class="item-title">天橋上的魔術師</div><div class="item-sub">吳明益</div></div><div class="item-actions"><button class="item-btn del">🗑️</button></div></div>
+
+  <div class="section-label" style="margin-top:16px;">外文书架 · 15本</div>
+  <div class="item-card"><div class="item-thumb" style="background:linear-gradient(160deg,#c5ddd5,#a8ccbe);">人间失格</div><div class="item-info"><div class="item-title">人间失格</div><div class="item-sub">太宰治</div></div><div class="item-actions"><button class="item-btn del">🗑️</button></div></div>
+
+  <div class="section-label" style="margin-top:16px;">新书书架 · 8本</div>
+  <div class="item-card"><div class="item-thumb" style="background:linear-gradient(160deg,#d0dce8,#b8c8d8);">我与地坛</div><div class="item-info"><div class="item-title">我与地坛（新版）</div><div class="item-sub">史铁生</div></div><div class="item-actions"><button class="item-btn del">🗑️</button></div></div>
+</div>
+
+<!-- ===== BANNER ===== -->
+<div class="panel" id="p-banner">
+  <button class="add-btn" onclick="openModal('banner')">🖼️ 添加 Banner</button>
+  <div class="item-card">
+    <div class="item-thumb" style="background:linear-gradient(135deg,#4a6fa5,#a8c4e0);color:#fff;font-size:10px;">本周推荐</div>
+    <div class="item-info"><div class="item-title">如何读一本难以读完的书</div><div class="item-sub">指向：追光书廊文章</div></div>
+    <div class="item-actions"><button class="item-btn edit">✏️</button><button class="item-btn del">🗑️</button></div>
+  </div>
+  <div class="item-card">
+    <div class="item-thumb" style="background:linear-gradient(135deg,#c4956a,#e8c9a8);color:#fff;font-size:10px;">绝版书架</div>
+    <div class="item-info"><div class="item-title">被遗忘的九十年代文学</div><div class="item-sub">指向：绝版书架</div></div>
+    <div class="item-actions"><button class="item-btn edit">✏️</button><button class="item-btn del">🗑️</button></div>
+  </div>
+  <div class="item-card">
+    <div class="item-thumb" style="background:linear-gradient(135deg,#6b8a7a,#b5d0c2);color:#fff;font-size:10px;">星河实验室</div>
+    <div class="item-info"><div class="item-title">她在泉州等了八百年</div><div class="item-sub">指向：星河实验室</div></div>
+    <div class="item-actions"><button class="item-btn edit">✏️</button><button class="item-btn del">🗑️</button></div>
+  </div>
+</div>
+
+<!-- ===== MODALS ===== -->
+<div class="modal-overlay" id="modal-overlay" onclick="if(event.target===this)closeModal()">
+
+  <!-- Book form -->
+  <div class="modal" id="modal-book" style="display:none;">
+    <div class="modal-header"><div class="modal-title">添加推荐图书</div><div class="modal-close" onclick="closeModal()">✕</div></div>
+    <div class="form-group"><label class="form-label">书名 *</label><input class="form-input" placeholder="输入书名"></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">作者 *</label><input class="form-input" placeholder="作者"></div>
+      <div class="form-group"><label class="form-label">出版社</label><input class="form-input" placeholder="出版社"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">出版时间</label><input class="form-input" placeholder="如 2010年1月"></div>
+      <div class="form-group"><label class="form-label">ISBN</label><input class="form-input" placeholder="ISBN编号"></div>
+    </div>
+    <div class="form-group"><label class="form-label">所属书架</label>
+      <select class="form-input"><option>绝版书架</option><option>繁中书架</option><option>外文书架</option><option>新书书架</option></select>
+    </div>
+    <div class="form-group"><label class="form-label">推荐语</label><textarea class="form-input" placeholder="写一段你对这本书的推荐..."></textarea></div>
+    <div class="form-group"><label class="form-label">封面图片</label>
+      <div class="upload-area"><input type="file" accept="image/*"><div class="upload-icon">📷</div><div class="upload-text">点击上传封面图</div></div>
+    </div>
+    <div class="form-group"><label class="form-label">导读资料（可多个）</label>
+      <div class="upload-area"><input type="file" multiple accept="image/*,audio/*,.pdf,.pptx"><div class="upload-icon">📎</div><div class="upload-text">上传导读PPT / 音频 / 图片</div></div>
+      <div class="file-chips"><div class="file-chip">🎧 导读播客.mp3 <span class="remove">✕</span></div><div class="file-chip">📋 导读PPT.pdf <span class="remove">✕</span></div></div>
+    </div>
+    <button class="submit-btn">保存</button>
+  </div>
+
+  <!-- Article form -->
+  <div class="modal" id="modal-article" style="display:none;">
+    <div class="modal-header"><div class="modal-title">发布文章</div><div class="modal-close" onclick="closeModal()">✕</div></div>
+    <div class="form-group"><label class="form-label">标题 *</label><input class="form-input" placeholder="文章标题"></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">分类</label>
+        <select class="form-input"><option>书评</option><option>随笔</option><option>阅读方法</option><option>推广人文章</option></select>
+      </div>
+      <div class="form-group"><label class="form-label">作者</label><input class="form-input" placeholder="太阳" value="太阳"></div>
+    </div>
+    <div class="form-group"><label class="form-label">正文 *</label><textarea class="form-input" style="min-height:200px;" placeholder="在这里写文章正文...支持换行分段"></textarea></div>
+    <div class="form-group"><label class="form-label">配图</label>
+      <div class="upload-area"><input type="file" accept="image/*" multiple><div class="upload-icon">🖼️</div><div class="upload-text">上传文章配图（可多张）</div></div>
+    </div>
+    <button class="submit-btn">发布文章</button>
+  </div>
+
+  <!-- Column form -->
+  <div class="modal" id="modal-column" style="display:none;">
+    <div class="modal-header"><div class="modal-title">新建专栏</div><div class="modal-close" onclick="closeModal()">✕</div></div>
+    <div class="form-group"><label class="form-label">专栏名称 *</label><input class="form-input" placeholder="如：悟空日记"></div>
+    <div class="form-group"><label class="form-label">副标题</label><input class="form-input" placeholder="如：西游记 · 第一人称重述"></div>
+    <div class="form-group"><label class="form-label">简介</label><textarea class="form-input" placeholder="专栏简介"></textarea></div>
+    <div class="form-group"><label class="form-label">图标 Emoji</label><input class="form-input" placeholder="如 🐵" style="width:80px;"></div>
+    <div class="form-group"><label class="form-label">主题色</label>
+      <select class="form-input"><option value="#4a6fa5">蓝色</option><option value="#c4583a">闽南红</option><option value="#c4956a">暖棕</option><option value="#6b5b3a">古铜</option><option value="#5a9e8f">青绿</option></select>
+    </div>
+    <button class="submit-btn">创建专栏</button>
+  </div>
+
+  <!-- Column chapter form -->
+  <div class="modal" id="modal-column-chapter" style="display:none;">
+    <div class="modal-header"><div class="modal-title">添加新回/篇</div><div class="modal-close" onclick="closeModal()">✕</div></div>
+    <div class="form-group"><label class="form-label">标题 *</label><input class="form-input" placeholder="如：石头记事"></div>
+    <div class="form-group"><label class="form-label">副标题</label><input class="form-input" placeholder="如：灵根育孕源流出 · 心性修持大道生"></div>
+    <div class="form-group"><label class="form-label">正文 *</label><textarea class="form-input" style="min-height:200px;" placeholder="章节正文..."></textarea></div>
+    <div class="form-group"><label class="form-label">配图</label>
+      <div class="upload-area"><input type="file" accept="image/*" multiple><div class="upload-icon">🖼️</div><div class="upload-text">上传配图</div></div>
+    </div>
+    <button class="submit-btn">发布章节</button>
+  </div>
+
+  <!-- Novel form -->
+  <div class="modal" id="modal-novel" style="display:none;">
+    <div class="modal-header"><div class="modal-title">添加原创小说</div><div class="modal-close" onclick="closeModal()">✕</div></div>
+    <div class="form-group"><label class="form-label">小说名称 *</label><input class="form-input" placeholder="如：她在泉州等了八百年"></div>
+    <div class="form-group"><label class="form-label">类型</label>
+      <select class="form-input"><option>科幻</option><option>魔幻现实</option><option>文学</option><option>悬疑</option><option>其他</option></select>
+    </div>
+    <div class="form-group"><label class="form-label">简介</label><textarea class="form-input" placeholder="小说简介..."></textarea></div>
+    <button class="submit-btn">创建小说</button>
+  </div>
+
+  <!-- Shelf book form -->
+  <div class="modal" id="modal-shelf-book" style="display:none;">
+    <div class="modal-header"><div class="modal-title">书架添加书籍</div><div class="modal-close" onclick="closeModal()">✕</div></div>
+    <div class="form-group"><label class="form-label">书名 *</label><input class="form-input" placeholder="书名"></div>
+    <div class="form-group"><label class="form-label">作者 *</label><input class="form-input" placeholder="作者"></div>
+    <div class="form-group"><label class="form-label">选择书架</label>
+      <select class="form-input"><option>绝版书架</option><option>繁中书架</option><option>外文书架</option><option>新书书架</option></select>
+    </div>
+    <div class="form-group"><label class="form-label">封面图片</label>
+      <div class="upload-area"><input type="file" accept="image/*"><div class="upload-icon">📷</div><div class="upload-text">点击上传封面</div></div>
+    </div>
+    <button class="submit-btn">添加到书架</button>
+  </div>
+
+  <!-- Banner form -->
+  <div class="modal" id="modal-banner" style="display:none;">
+    <div class="modal-header"><div class="modal-title">添加 Banner</div><div class="modal-close" onclick="closeModal()">✕</div></div>
+    <div class="form-group"><label class="form-label">标签文字</label><input class="form-input" placeholder="如：本周推荐"></div>
+    <div class="form-group"><label class="form-label">标题 *</label><input class="form-input" placeholder="Banner 大标题"></div>
+    <div class="form-group"><label class="form-label">跳转到</label>
+      <select class="form-input"><option>追光书廊文章</option><option>太阳图书馆图书</option><option>灯塔专栏</option><option>星河实验室</option><option>书架</option></select>
+    </div>
+    <div class="form-group"><label class="form-label">背景色</label>
+      <select class="form-input"><option value="blue">蓝色渐变</option><option value="warm">暖色渐变</option><option value="green">绿色渐变</option><option value="dark">深色渐变</option></select>
+    </div>
+    <button class="submit-btn">保存 Banner</button>
+  </div>
+
+</div>
+
+<script>
+function switchPanel(el,id){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function openModal(type){
+  document.querySelectorAll('.modal').forEach(m=>m.style.display='none');
+  const modal=document.getElementById('modal-'+type);
+  if(modal){modal.style.display='block';}
+  document.getElementById('modal-overlay').classList.add('show');
+}
+
+function closeModal(){
+  document.getElementById('modal-overlay').classList.remove('show');
+  setTimeout(()=>{document.querySelectorAll('.modal').forEach(m=>m.style.display='none');},300);
+}
+
+// Handle file upload preview
+document.querySelectorAll('.upload-area input[type="file"]').forEach(input=>{
+  input.addEventListener('change',function(){
+    const file=this.files[0];
+    if(file&&file.type.startsWith('image/')){
+      const reader=new FileReader();
+      reader.onload=e=>{
+        let img=this.parentElement.querySelector('.upload-preview');
+        if(!img){img=document.createElement('img');img.className='upload-preview';this.parentElement.appendChild(img);}
+        img.src=e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+  });
+});
+
+// Submit handlers (demo - show alert)
+document.querySelectorAll('.submit-btn').forEach(btn=>{
+  btn.addEventListener('click',function(){
+    alert('✅ 保存成功！\n\n（这是演示效果，实际接入云开发后会写入数据库）');
+    closeModal();
+  });
+});
+</script>
+
+</body>
+</html>
